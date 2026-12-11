@@ -54,6 +54,12 @@ sehingga requirement, nama tabel, kolom, dan endpoint tidak boleh dikarang di lu
 - **Dampak.** Pekerjaan bisa tertunda satu pesan; tidak ada batas yang dilanggar tanpa terlihat.
 - **Status.** Berlaku sebagai konvensi kerja, bukan keputusan teknis.
 
+## Keputusan pemilik
+
+| ID | Keputusan | Konsekuensi | Status di kode |
+|---|---|---|---|
+| D-B1 | Satu sekolah. Tidak ada tabel `schools`, tidak ada kolom `school_id`; konteks sekolah disimpan di `school_profile`. | Semua kueri tidak perlu filter penyewa; tidak boleh ada migrasi yang menambah `school_id` ke tabel mana pun. Identitas sekolah dibaca dari satu sumber, bukan dari relasi. | Belum diimplementasikan: `school_profile` belum ada di kode — pencarian `school` (tanpa beda huruf besar/kecil) di `app/`, `config/`, `routes/`, seluruh migrasi, `resources/views/`, dan `docs/` tidak menemukan satu pun hasil per 2026-12-11. |
+
 ## Selisih dokumen vs kode yang sudah diperiksa
 
 Diperiksa 2026-12-11 terhadap migrasi, seeder, rute, dan `php artisan route:list`; satu penyimpangan
