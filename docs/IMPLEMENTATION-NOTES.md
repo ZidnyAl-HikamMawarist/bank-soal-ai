@@ -1,0 +1,79 @@
+# Catatan Implementasi — Bank Soal AI SMKN 1 Ciamis
+
+Dokumen kerja, bukan spesifikasi. Isinya keputusan yang tidak tertulis di `docs/01`–`03`:
+asumsi yang diambil saat dokumentasi ambigu atau bertentangan, selisih dokumen-vs-kode yang
+sudah diperiksa, dan hal yang masih terbuka.
+
+## Cara membaca
+
+- Setiap tafsiran yang diambil dicatat di **§Asumsi** dengan nomor `A-xx`.
+- Di kode, tafsiran itu ditandai komentar satu baris: `[ASUMSI A-xx] <inti asumsi>`.
+- Laporan milestone mengutip nomor dari sini, bukan menjelaskannya ulang.
+- Asumsi tidak boleh dibiarkan hidup hanya di kepala; kalau sebuah asumsi terbukti salah,
+  barisnya diperbarui di sini dan tanda `[ASUMSI]` di kode ikut disesuaikan.
+
+Aturan pemilik yang berlaku saat catatan ini dibuat: semua penulisan hanya di dalam folder
+proyek; branch kerja `dev`, tanpa `--force`; `docs/01`–`03` adalah baseline yang disetujui,
+sehingga requirement, nama tabel, kolom, dan endpoint tidak boleh dikarang di luar itu.
+
+## Asumsi
+
+### A-01 — Basis data lokal dan tes tetap SQLite
+
+- **Asumsi.** Izin memakai MySQL `bank_soal_ai_test` tidak diartikan sebagai kewajiban memakainya.
+  Konfigurasi basis data tidak diubah; MySQL baru dipakai kalau ada kebutuhan nyata (misalnya
+  perilaku yang hanya muncul di MySQL).
+- **Dasar.** `.env:23` → `DB_CONNECTION=sqlite`; `phpunit.xml` → `DB_CONNECTION=sqlite`,
+  `DB_DATABASE=:memory:`. Keduanya sudah begitu sebelum aturan ini ditulis.
+- **Dampak.** Tes berjalan di SQLite in-memory, bukan MySQL. Perbedaan dialek (tipe kolom,
+  perilaku `ORDER BY` huruf besar/kecil, `JSON`) karena itu tidak tertangkap tes.
+- **Penanda di kode.** Belum ada. Tidak ada perubahan kode yang memutuskan hal ini; yang ada
+  hanya konfigurasi warisan. Menambahkan komentar ke `phpunit.xml` atau `.env` bukan perbaikan
+  yang diminta, jadi berkas itu dibiarkan.
+- **Status.** Berlaku.
+
+### A-02 — Pekerjaan yang bergantung pada `docs/04`–`09` ditunda
+
+- **Asumsi.** Dokumen 04–09 belum ada (`docs/README.md:26`). Pekerjaan yang aturannya menunggu
+  dokumen itu — modul AI (butuh 06), auth/otorisasi/unggah (butuh 07), penulisan tes modul
+  (butuh 08) — tidak dimulai, sedangkan pekerjaan yang tidak bergantung padanya tetap jalan.
+- **Dasar.** `docs/README.md:26` menyatakan nomor 04 dan seterusnya belum ditulis dan baru dibuat
+  bersama kodenya. Pencarian `0[4-8]-*` di `docs/` tidak menemukan berkas apa pun.
+- **Dampak.** Isi `tests/` masih `tests/Feature/ExampleTest.php` dan `tests/Unit/ExampleTest.php`.
+  `tests/Feature/ExampleTest.php` sudah memuat satu kasus modul AI
+  (halaman generator dapat dibuka guru) — ditulis sebelum aturan 06 berlaku, tidak diubah.
+- **Penanda di kode.** Belum ada, karena belum ada kode yang ditulis di bawah asumsi ini.
+- **Status.** Berlaku, sampai dokumen 06–08 ditulis.
+
+### A-03 — Bagian pesan pemilik yang terputus tidak ditebak
+
+- **Asumsi.** Bila instruksi datang terpotong, hanya bagian yang utuh yang dijalankan; sisanya
+  menunggu dan disebut di laporan, tidak diisi dengan dugaan.
+- **Dasar.** Beberapa instruksi sesi ini berhenti di tengah kalimat, termasuk daftar larangan dan
+  daftar izin. Menebak daftar larangan berisiko melewati batas yang justru dilarang.
+- **Dampak.** Pekerjaan bisa tertunda satu pesan; tidak ada batas yang dilanggar tanpa terlihat.
+- **Status.** Berlaku sebagai konvensi kerja, bukan keputusan teknis.
+
+## Selisih dokumen vs kode yang sudah diperiksa
+
+Diperiksa 2026-12-11 terhadap migrasi, seeder, rute, dan `php artisan route:list`; satu penyimpangan
+ditemukan dan diperbaiki di commit yang sama.
+
+| Hal | Dokumen | Kode | Putusan |
+|---|---|---|---|
+| Penghapusan bank soal | `docs/03` §1 (baris 40) menyatakan penghapusan bank soal **tidak** menghapus riwayat ujian, dan menunjuk §3 | `exams.question_bank_id` `on delete cascade` (§2 baris 113, §3 baris 123); `docs/01` G-05 menyebut hal yang sama | **Dokumen salah, sudah diperbaiki.** Kalimat §1 diganti: salinan soal melindungi dari penyuntingan, bukan dari penghapusan; cascade ikut menghapus ujian, attempt, dan nilai. |
+| Panjang kolom `token` | `docs/03` §2: "varchar, kode 10 karakter" | `string('token', 12)` di migrasi; `Exam::generateToken()` menghasilkan 10 karakter (`app/Models/Exam.php:44-47`) | **Dokumen kurang tepat, sudah diperbaiki**: ditulis `varchar(12)` dengan nilai 10 karakter. |
+| Jumlah tabel | `docs/03` §1 baris 10: **17 tabel** = 9 domain + 8 bawaan, termasuk `migrations` | Seeder dijalankan ke SQLite sementara: 17 tabel; `Schema::create` hanya 16 | Dokumen benar. Tabel ke-17, `migrations`, dibuat migrator framework. |
+| Data seeder | `docs/03` §5 | Hasil `migrate --seed`: 4 users, 1 bank, 3 soal, 12 opsi, 1 ujian (`RPL2024X01`, `published`, 30 menit), 3 `exam_questions`, 0 attempt | Cocok seluruhnya. |
+| Nilai status | `docs/03` §2: `draft`/`published`, `draft`/`published`/`closed`, `in_progress`/`submitted` | Kolom `varchar` dengan default `draft`, `draft`, `in_progress` | Cocok; validasi nilai ada di aplikasi, bukan di basis data. |
+| Jumlah rute dan model | `docs/02` §1: 27 rute, 7 controller, 9 model | `php artisan route:list` → 27 rute; 7 controller di `app/Http/Controllers`; 9 berkas di `app/Models` | Cocok. |
+| Lapisan tampilan | `docs/README.md:3` dan `:105`: yang berjalan adalah Blade, tanpa build front-end | `app/Support/Page.php:14` merender Blade; sisa Inertia masih terpasang (`bootstrap/app.php:16`, `composer.json:10`, `package.json:19-21`) tetapi tidak dipanggil (`Inertia::render` nol hasil di `app/`) | Dokumen benar. Inertia adalah sisa fase perencanaan (`docs/README.md:105`), bukan UI yang dipakai. Tidak dihapus tanpa izin. |
+
+## Terbuka
+
+- `docs/04`–`09` belum ditulis; urutan kerja yang disepakati (02 → 05 → 04 → 06 → 07 → 08 → 09)
+  belum bisa dijalankan sampai isinya disiapkan.
+- Berkas sementara masih ada di dalam proyek dan harus hilang sebelum commit milestone:
+  `storage/e2e.jar`, `storage/e2e_siswa.jar`, `storage/g.jar`, `storage/s.jar`, `storage/out.html`,
+  `storage/out1.html`, `storage/out2.html`, `storage/tok.txt`, `home_check.html`, `esb.out`.
+- Perubahan branch `dev` belum di-commit.

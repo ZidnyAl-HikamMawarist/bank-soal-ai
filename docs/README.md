@@ -1,68 +1,139 @@
-# Dokumentasi Teknis — AI Exam Management System
+# Dokumentasi — Bank Soal AI SMKN 1 Ciamis
 
-Sistem Manajemen Ujian Sekolah berbasis AI untuk **SMKN 1 Ciamis**. Aplikasi web responsif, arsitektur modular monolith.
+Sistem manajemen ujian sekolah untuk **SMKN 1 Ciamis**: guru menyusun bank soal (dengan bantuan AI), siswa mengerjakan ujian lewat token, nilai keluar setelah jawaban dikirim. Laravel 13.46 + PHP 8.3, tampilan Blade, tanpa build front-end.
 
-## Status dan asal-usul dokumen
+Dokumentasi ini untuk siapa pun yang mengambil alih proyek: pengembang, guru yang menguji, atau admin sekolah yang memasangnya.
 
-Seluruh isi `docs/` berstatus **desain**. Tidak ada kode di repository ini yang menerapkan dokumen ini, tidak ada migration yang dijalankan, dan tidak ada satu pun perilaku yang dijelaskan di sini yang sudah teruji. Setiap klaim perilaku adalah rancangan sampai ada tes yang membuktikannya.
+## Mulai dari mana
 
-Dokumen disusun ulang pada 2026-12-10 dari rekaman percakapan persetujuan desain: audit PRD, Bagian 1 v1.6 (arsitektur dan keputusan), Database Design §1–§12, dan API Specification. Semuanya disetujui sebagai **baseline desain**, bukan sebagai implementasi.
-
-Konvensi penanda yang dipakai di seluruh dokumen:
-
-| Penanda | Arti |
+| Pertanyaan Anda | Baca |
 |---|---|
-| `[PRD]` | Requirement eksplisit dari PRD, dirujuk dengan nomor baris `Pasted notes.md` |
-| `[DISETUJUI]` | Keputusan yang sudah disetujui sebagai baseline |
-| `[REK]` | Rekomendasi arsitek; bisa diubah tanpa merombak kontrak lain |
-| `[ASUMSI]` | Nilai yang dipilih karena belum ada keputusan; wajib dikonfirmasi |
-| `[OPEN]` | Belum diputuskan; **jangan** dikunci ke dalam implementasi |
+| "Apa aplikasi ini, untuk siapa, dan fitur mana yang benar-benar ada?" | `01-product-requirements.md` |
+| "Bagaimana sistem ini bekerja dan mengapa dirancang begitu?" | `02-system-architecture.md` |
+| "Tabel dan kolom apa saja yang ada?" | `03-database-design.md` |
+| "Bagaimana cara menjalankannya di laptop ini?" | §Menjalankan aplikasi di bawah |
 
-Rekonstruksi ini tidak mengarang isi. Keputusan yang tercatat disetujui tetapi isinya tidak tersalin pada bahan rekonstruksi ditulis apa adanya di [`10-open-questions.md`](10-open-questions.md) sebagai butir yang perlu dikonfirmasi, bukan diisi dengan tebakan.
+Semua berkas di tabel itu berada di folder `docs/`. Pembaca baru sebaiknya membaca 01 → 02 → 03 berurutan; masing-masing hanya bergantung pada dokumen sebelumnya.
 
-## Daftar dokumen
+## Peta dokumen
 
-| # | Dokumen | Isi |
+| No | Berkas | Jenis | Isi | Keadaan |
+|---|---|---|---|---|
+| 01 | `01-product-requirements.md` | Penjelasan (mengapa & apa) | Masalah, peran, kebutuhan fungsional dengan status, aturan bisnis, celah yang diketahui, kriteria penerimaan | Menjelaskan kode yang ada |
+| 02 | `02-system-architecture.md` | Penjelasan (bagaimana) | Arsitektur as-built (§1–§2), peta selisih terhadap desain target, lalu desain target (§3–§11) | Dua lapis, ditandai jelas |
+| 03 | `03-database-design.md` | Referensi | 17 tabel, kolom, tipe, foreign key, indeks, siklus status, data seeder | Diturunkan dari migration yang dijalankan |
+| — | `IMPLEMENTATION-NOTES.md` | Catatan kerja | Asumsi bernomor `A-xx`, selisih dokumen-vs-kode yang sudah diperiksa, pekerjaan yang masih terbuka | Diperbarui setiap kali ada tafsiran baru |
+
+Nomor 04 dan seterusnya **belum ditulis**. Desain target menyebut modul materi, QR, pengawasan, ekspor, dan audit; semuanya belum ada di kode, jadi belum punya dokumen sendiri. Dokumen baru dibuat bersama kodenya, bukan sebelum.
+
+## Menjalankan aplikasi
+
+Dijalankan dari akar proyek (di laptop pengembang: `C:\laragon\www\bank-soal-ai`), dengan PHP 8.3, Composer, dan Node hanya bila Anda ingin memakai alat bantu JS (tidak dibutuhkan untuk menjalankan aplikasi).
+
+1. Pasang dependensi PHP (sekali saja). Berkas `vendor/` sudah ada di repo ini, jadi langkah ini hanya perlu bila folder itu hilang.
+
+```bash
+composer install
+```
+
+2. Siapkan berkas `.env` dan kunci aplikasi. `.env` sudah ada di repo ini; untuk instalasi baru salin dari contoh.
+
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+
+3. Siapkan basis data. Bawaan `.env` memakai SQLite; untuk MySQL, isi `DB_CONNECTION=mysql` beserta `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.
+
+```bash
+php artisan migrate --seed
+```
+
+Hasil yang diharapkan: 8 migration berjalan, lalu seeder membuat 4 pengguna, 1 bank soal, 3 soal, 12 opsi, dan 1 ujian bertoken `RPL2024X01`.
+
+4. Jalankan server pengembangan.
+
+```bash
+php artisan serve
+```
+
+5. Buka `http://127.0.0.1:8000` dan masuk dengan akun contoh (kata sandi `password`, wajib diganti sebelum dipakai di sekolah):
+
+| Email | Peran |
+|---|---|
+| `admin@smkn1ciamis.sch.id` | admin |
+| `guru@smkn1ciamis.sch.id` | guru |
+| `aisyah@smkn1ciamis.sch.id` | siswa |
+| `rizky@smkn1ciamis.sch.id` | siswa |
+
+## Konfigurasi
+
+| Variabel | Berkas | Arti |
 |---|---|---|
-| 01 | [Product Requirements](01-product-requirements.md) | Ringkasan PRD, audit requirement, ID requirement, MVP vs masa depan |
-| 02 | [System Architecture](02-system-architecture.md) | Batas modul, tanggung jawab, proses sinkron vs asinkron, keputusan arsitektur |
-| 03 | [Database Design](03-database-design.md) | Katalog 70 tabel, FK komposit, invarian, jalur kritis, snapshot, migration order |
-| 04 | [System Workflows](04-system-workflows.md) | 12 alur end-to-end beserta keadaan gagalnya |
-| 05 | [API Specification](05-api-specification.md) | Konvensi, peta endpoint, kontrak autosave/submit, SSE pengawasan |
-| 06 | [AI Engineering Design](06-ai-engineering.md) | Abstraksi provider, prompt berversi, grounding, retry, fence, biaya |
-| 07 | [Security Design](07-security-design.md) | Auth, otorisasi, IDOR, token QR, berkas, kunci AI, privasi |
-| 08 | [Testing Strategy](08-testing-strategy.md) | Unit sampai load test, tes konkurensi T1–T7, anggaran kinerja |
-| 09 | [Implementation Roadmap](09-implementation-roadmap.md) | Backlog berurutan dengan ID, dependensi, kriteria terima |
-| 10 | [Open Questions](10-open-questions.md) | Register keputusan D-*, butir OPEN, dampaknya bila ditunda |
+| `APP_URL` | `.env` | Alamat dasar aplikasi |
+| `DB_CONNECTION`, `DB_DATABASE`, `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` | `.env` | Basis data yang dipakai |
+| `SESSION_DRIVER` | `.env` | Penyimpanan sesi; tabel `sessions` dipakai bila berbasis basis data |
+| `QUEUE_CONNECTION` | `.env` | Antrean; seluruh proses berjalan sinkron saat ini |
+| `AI_GENERATOR_ENDPOINT` | `config/ai.php` | URL provider AI untuk generator soal; kosong = generator offline |
+| `AI_GENERATOR_TOKEN` | `config/ai.php` | Kunci API provider; jangan pernah ditulis di repo |
+| `AI_GENERATOR_MODEL` | `config/ai.php` | Nama model yang diminta ke provider |
+| `AI_GENERATOR_TIMEOUT` | `config/ai.php` | Batas waktu panggilan AI dalam detik |
 
-## Ringkasan produk
+Bila `AI_GENERATOR_ENDPOINT` atau `AI_GENERATOR_TOKEN` kosong, generator memakai jalur offline deterministik (`app/Services/QuestionGenerator.php:36-69`) — fitur tetap berjalan, soal tidak berasal dari AI.
 
-Empat peran: `super_admin`, `teacher`, `student`, `exam_supervisor` `[PRD:51-81]`. Guru mengunggah materi, AI menganalisis dan mengusulkan soal, guru menyetujui, soal masuk bank soal, guru menyusun ujian, ujian diakses siswa lewat token QR, jawaban tersimpan otomatis dengan server sebagai sumber kebenaran, pengawas memantau sinyal mentah, penilaian objektif dijalankan server, hasil diterbitkan ke siswa.
+## Troubleshooting
 
-Empat batas keras yang tidak boleh dilanggar implementasi:
-
-1. **Tidak ada skor kecurangan otomatis.** Event pemantauan adalah sinyal untuk ditinjau manusia, bukan bukti `[PRD:273-279]`.
-2. **Tidak ada perekaman layar, kamera, atau mikrofon tersembunyi** `[PRD:275-279]`.
-3. **Kunci jawaban tidak pernah muncul di payload siswa** `[PRD:230]`.
-4. **Perubahan soal tidak boleh mengubah ujian yang sudah publish atau sedang berjalan** `[PRD:188-190]`.
-
-## Stack
-
-| Lapis | Pilihan | Catatan |
+| Gejala | Sebab yang paling sering | Tindakan |
 |---|---|---|
-| Backend | Laravel 13 | `[PRD:333]` |
-| Frontend | React 19 + Inertia.js v2 | `[PRD:336-339]` |
-| Styling | Tailwind CSS 4 | `[PRD:342]` |
-| Database | MySQL | `[PRD:289]` |
-| Build | Vite 7 | `[PRD:347]` |
-| Queue/cache | Redis + Laravel Queue | `[PRD:350]` |
-| Realtime | Laravel Reverb atau SSE | `[PRD:353]`; pilihan final `[OPEN]` D-C3 |
-| Penyimpanan berkas | Private storage | `[PRD:356]` |
-| Arsitektur | Modular monolith | `[PRD:359]` |
-| AI | Abstraksi LLM provider-agnostic | `[PRD:362]`; kredensial hanya di backend `[PRD:161]` |
+| `SQLSTATE[HY000] [2002] Connection refused` | MySQL Laragon tidak menyala | Nyalakan MySQL di Laragon, lalu jalankan ulang `php artisan migrate` |
+| `SQLSTATE[HY000]: General error: 1 no such table` | Migration belum dijalankan untuk basis data yang dipakai | `php artisan migrate` |
+| Halaman tampil tanpa gaya | `public/css/app.css` tidak termuat | Periksa `APP_URL`, lalu muat ulang dengan cache kosong |
+| Login selalu gagal padahal akun benar | Seeder belum dijalankan atau kata sandi sudah diubah | `php artisan db:seed` pada basis data kosong |
+| Siswa tidak bisa bergabung | Ujian belum `published`, sudah `closed`, atau token salah ketik | Buka halaman ujian guru; token 10 karakter huruf besar |
+| `419 Page Expired` saat menyimpan formulir | Sesi kedaluwarsa atau cookie diblokir | Muat ulang halaman, ulangi penyimpanan |
+| Soal AI tidak muncul | Provider menolak atau waktu habis | Lihat `storage/logs/laravel.log`; generator otomatis memakai jalur offline |
 
-## Cara memakai dokumen ini
+## Konvensi dokumen
 
-Urutan baca untuk mulai implementasi: **01 → 02 → 03 → 05 → 04 → 09**. Dokumen 06, 07, dan 08 dibaca sebelum modul yang bersangkutan dikerjakan, bukan sesudahnya.
+- **Bahasa:** Indonesia untuk narasi dan pesan aplikasi. Istilah teknis yang lazim dipakai apa adanya: *bank soal*, *attempt*, *snapshot*, *token*, *migration*, *seeder*.
+- **Sapaan:** "Anda" untuk pembaca.
+- **Rujukan kode:** setiap klaim perilaku menyebut `path/berkas.php:baris` agar dapat diperiksa.
+- **Status:** `Terpenuhi`, `Sebagian`, `Belum`, atau `Belum diverifikasi`. Tidak ada status "seharusnya sudah".
+- **Penomoran:** `FR-` kebutuhan fungsional, `BR-` aturan bisnis, `NFR-` kebutuhan non-fungsional, `G-` celah, `A-` keputusan desain target, `B-` keputusan yang berlaku di kode.
 
-Yang **harus** dikonfirmasi sebelum migration pertama ditulis ada di dokumen 10, terutama D-SC1 (tipe ID final). Seluruh butir `[OPEN]` lainnya hanya menentukan nilai dan ambang, bukan bentuk kolom.
+## Dua lapis yang tidak boleh dicampur
+
+Fase perencanaan menyusun desain besar: 14 modul, `app/Modules/`, Inertia + React, MySQL + Redis, SSE. Yang dibangun dan berjalan sekarang adalah bagian jujur dari itu: satu `app/`, tiga peran, Blade, 17 tabel, tanpa antrean.
+
+Karena itu dokumen 02 menyebut §1–§2 sebagai keadaan dan §3–§11 sebagai arah. Jika keduanya bertabrakan, keadaan yang menang, dan selisihnya wajib masuk tabel peta selisih — bukan dihapus diam-diam.
+
+## Menjaga dokumen tetap benar
+
+1. Setiap perubahan yang menggeser perilaku memperbarui dokumen terkait pada perubahan yang sama.
+2. Sebelum menyatakan sesuatu "terpenuhi", jalankan perintahnya dan baca hasilnya; hasil uji manual sebutkan tanggalnya.
+3. Perubahan yang terlihat pengguna dicatat di `CHANGELOG.md` akar proyek.
+4. Tautan antar-dokumen memakai nama berkas di folder `docs/`; jangan menautkan berkas yang belum ada.
+
+## Memeriksa ulang isi dokumentasi
+
+Dijalankan dari akar proyek:
+
+```bash
+php artisan test
+```
+
+Hasil 2026-12-11: `Tests: 3 passed (4 assertions)`.
+
+```bash
+php artisan route:list
+```
+
+Dipakai untuk memastikan jumlah route pada dokumen 02 masih cocok (27 route saat dokumen ini ditulis).
+
+```bash
+php artisan migrate:status
+```
+
+Dipakai untuk memastikan daftar migration pada dokumen 03 masih cocok.
+
+Pemeriksaan tautan antar-dokumen dilakukan manual; proyek belum punya pipeline dokumen (belum ada Docusaurus/MkDocs). Bila nanti dipasang, pemeriksaan tautan dan build ketat perlu masuk CI.

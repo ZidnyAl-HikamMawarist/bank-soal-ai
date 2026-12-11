@@ -16,11 +16,25 @@ class HandleInertiaRequests extends Middleware
 
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
-            'appName' => config('app.name'),
+            'appName' => config('app.name', 'Bank Soal AI'),
             'auth' => [
-                'user' => $request->user()?->only('id', 'name', 'email'),
+                'user' => $user === null ? null : [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                    'class_name' => $user->class_name,
+                    'identifier' => $user->identifier,
+                    'is_teacher' => $user->isTeacher(),
+                ],
+            ],
+            'flash' => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
             ],
         ];
     }
