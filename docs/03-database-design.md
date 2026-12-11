@@ -11,6 +11,8 @@ Hasil: **17 tabel** — 9 tabel domain dan 8 tabel bawaan Laravel (termasuk tabe
 
 Kolom yang selalu ada pada tabel domain: `id` (integer, primary key autoincrement), `created_at`, `updated_at` (datetime, boleh kosong).
 
+Catatan tipe: `$table->id()` yang dipakai seluruh migrasi menghasilkan `integer primary key autoincrement` di SQLite (yang tercatat di dokumen ini) dan `bigint unsigned auto_increment` di MySQL — lihat A-01 dan D-SC1 di `docs/IMPLEMENTATION-NOTES.md`. Menurut **D-SC1**, `id` adalah kunci internal: resource yang tampil di URL mendapat kolom tambahan `public_id` CHAR(26) ULID. **Kolom `public_id` belum ada di skema mana pun saat ini** — dokumen ini merekam skema as-built, jadi daftar kolom di bawah belum memuatnya.
+
 ## 1. Gambaran relasi
 
 ```mermaid
