@@ -129,7 +129,7 @@ Kriteria penerimaan yang sudah diuji manual pada 2026-12-11: guru membuat ujian 
 | BR-01 | Soal ujian adalah salinan, bukan referensi ke bank soal | `ExamController.php:38-69` |
 | BR-02 | Hanya soal `published` yang boleh masuk ujian | `ExamController.php:26-28` |
 | BR-03 | Token ujian 10 karakter heksadesimal huruf besar dan unik di level basis data | `app/Models/Exam.php::generateToken`; `UNIQUE(token)` pada tabel `exams` |
-| BR-04 | Satu attempt per pasangan ujian–siswa, dibuat saat siswa pertama membuka ujian | `StudentExamController.php:57-60`; `UNIQUE(exam_id, user_id)` pada tabel `attempts` |
+| BR-04 | Satu attempt per pasangan ujian–siswa, dibuat saat siswa pertama membuka ujian. **Digantikan keputusan D-02a–d** (`docs/IMPLEMENTATION-NOTES.md`): attempt dibuat saat redeem token berhasil, `attempt_no` berurutan per (sesi, siswa); kode dan basis data belum mengikuti. | `StudentExamController.php:57-60`; `UNIQUE(exam_id, user_id)` pada tabel `attempts` |
 | BR-05 | Nilai = jumlah jawaban benar; nilai maksimum = jumlah soal ujian | `StudentExamController.php:108-138` |
 | BR-06 | Jawaban hanya dapat dikirim sekali; pengiriman ulang diarahkan ke halaman nilai | `StudentExamController.php:97-99` |
 | BR-07 | Durasi ujian 5–180 menit; jumlah soal 1–50, bawaan 20 | `ExamController.php:16-21` |

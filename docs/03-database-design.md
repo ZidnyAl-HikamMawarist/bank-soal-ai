@@ -163,6 +163,8 @@ Satu kesempatan mengerjakan satu ujian oleh satu siswa.
 
 Indeks: `UNIQUE(exam_id, user_id)` — satu attempt per siswa per ujian, ditegakkan basis data, bukan hanya `firstOrCreate`.
 
+Catatan keputusan **D-02a–d** (`docs/IMPLEMENTATION-NOTES.md`): attempt dibuat saat redeem token berhasil dan memperoleh `attempt_no` berurutan per (sesi, siswa). Tabel di atas belum memuat kolom `attempt_no`, dan `UNIQUE(exam_id, user_id)` bertentangan dengan keputusan itu; keduanya harus diubah bersamaan saat D-02 dikerjakan.
+
 ### attempt_answers
 
 Jawaban terpilih per soal ujian.
